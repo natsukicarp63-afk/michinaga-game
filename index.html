@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>道長の選択 ― 平安権力ゲーム</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@400;500;700&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Zen Maru Gothic', sans-serif; background: #fdf8f0; min-height: 100vh; color: #1f2937; }
+    button { font-family: 'Zen Maru Gothic', sans-serif; cursor: pointer; }
+    ruby { ruby-align: center; }
+    rt { font-size: 0.55em; color: #8a6840; }
+
+    .screen { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 20px; }
+
+    /* Title */
+    .title-screen { background: linear-gradient(160deg, #1a0a00 0%, #3d1a00 50%, #1a0a00 100%); }
+    .title-box { text-align: center; max-width: 500px; width: 100%; }
+    .title-main { font-size: 34px; font-weight: 700; color: #f8d878; letter-spacing: 0.1em; margin-bottom: 6px; text-shadow: 0 2px 12px rgba(248,216,120,0.4); }
+    .title-sub { font-size: 13px; color: #c8a878; margin-bottom: 28px; }
+    .title-desc { font-size: 13px; color: #a88858; line-height: 2.1; margin-bottom: 28px; background: rgba(255,255,255,0.04); border: 1px solid rgba(248,216,120,0.15); border-radius: 14px; padding: 16px 20px; text-align: left; }
+    .title-desc b { color: #f8d878; }
+    .title-wind-note { font-size: 12px; color: #c8800a; background: rgba(200,128,10,0.1); border: 1px solid rgba(200,128,10,0.3); border-radius: 10px; padding: 10px 14px; margin-bottom: 20px; text-align: left; line-height: 1.8; }
+    .team-input { width: 100%; background: rgba(255,255,255,0.07); border: 1px solid rgba(248,216,120,0.25); border-radius: 10px; padding: 10px 14px; color: #f8d878; font-size: 14px; font-family: 'Zen Maru Gothic', sans-serif; outline: none; margin-bottom: 20px; }
+    .start-btn { background: linear-gradient(135deg, #c8800a, #f8a020); color: white; border: none; border-radius: 16px; padding: 15px 44px; font-size: 17px; font-weight: 700; letter-spacing: 0.05em; transition: 0.2s; box-shadow: 0 4px 20px rgba(200,128,10,0.4); }
+    .start-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(200,128,10,0.5); }
+
+    /* Game */
+    .game-layout { width: 100%; max-width: 860px; margin: 0 auto; padding: 14px; }
+    .game-header { background: #1a0a00; border-radius: 14px; padding: 12px 18px; margin-bottom: 12px; display: flex; align-items: center; justify-content: space-between; }
+    .game-title { color: #f8d878; font-size: 15px; font-weight: 700; }
+    .turn-badge { background: rgba(248,216,120,0.15); border: 1px solid rgba(248,216,120,0.3); border-radius: 20px; padding: 4px 14px; color: #f8d878; font-size: 13px; font-weight: 700; }
+
+    .progress-section { background: white; border: 1px solid #e8dcc8; border-radius: 14px; padding: 14px 16px; margin-bottom: 12px; }
+    .progress-label { font-size: 11px; color: #9a8868; margin-bottom: 7px; display: flex; justify-content: space-between; align-items: center; }
+    .progress-bar-wrap { height: 14px; background: #f0e8d8; border-radius: 7px; overflow: hidden; margin-bottom: 10px; }
+    .progress-bar-fill { height: 100%; border-radius: 7px; transition: width 0.7s ease; background: linear-gradient(90deg, #c8800a, #f8d050); }
+    .milestone-row { display: flex; gap: 5px; flex-wrap: wrap; }
+    .milestone { font-size: 10px; padding: 3px 8px; border-radius: 20px; background: #f0e8d8; color: #9a7848; border: 1px solid #e0d0b0; }
+    .milestone.reached { background: #f8d878; color: #3a2000; border-color: #c8a020; font-weight: 700; }
+
+    /* Card */
+    .card-area { background: white; border: 1px solid #e8dcc8; border-radius: 16px; padding: 20px; margin-bottom: 12px; }
+    .draw-center { text-align: center; padding: 16px 0; }
+    .draw-icon { font-size: 60px; margin-bottom: 14px; }
+    .draw-label { font-size: 12px; color: #9a8868; margin-bottom: 18px; line-height: 1.8; }
+
+    .event-card { background: linear-gradient(145deg, #fffcf4, #fff8e8); border: 2px solid #e8c878; border-radius: 14px; padding: 18px; margin-bottom: 14px; position: relative; overflow: hidden; }
+    .event-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, #c8800a, #f8d878, #c8800a); }
+    .event-era { font-size: 10px; color: #c8800a; font-weight: 700; letter-spacing: 0.08em; margin-bottom: 6px; }
+    .event-title { font-size: 17px; font-weight: 700; color: #1a0a00; margin-bottom: 10px; line-height: 1.4; }
+    .event-body { font-size: 13px; color: #4a3010; line-height: 2; }
+
+    .glossary-box { background: #f8f4ea; border: 1px solid #e0d0a0; border-radius: 10px; padding: 10px 14px; margin-top: 10px; }
+    .glossary-title { font-size: 10px; color: #8a6820; font-weight: 700; margin-bottom: 6px; }
+    .glossary-item { font-size: 11px; color: #5a4010; line-height: 1.9; display: flex; gap: 6px; margin-bottom: 2px; }
+    .glossary-term { color: #c8800a; font-weight: 700; white-space: nowrap; }
+
+    .choices-title { font-size: 12px; color: #6b5030; font-weight: 700; margin-bottom: 10px; }
+    .choice-btn { width: 100%; text-align: left; border-radius: 12px; border: 2px solid #e8dcc8; background: #fdfaf4; padding: 12px 14px; margin-bottom: 8px; transition: 0.15s; }
+    .choice-btn:hover { border-color: #c8800a; background: #fff8e8; transform: translateX(3px); }
+    .choice-header { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; flex-wrap: wrap; }
+    .choice-label { font-size: 11px; color: #c8800a; font-weight: 700; background: #fff0cc; padding: 1px 8px; border-radius: 20px; }
+    .choice-risk { font-size: 10px; padding: 1px 8px; border-radius: 20px; font-weight: 700; }
+    .risk-high { background: #fee2e2; color: #dc2626; }
+    .risk-mid { background: #fef3c7; color: #b45309; }
+    .risk-low { background: #dcfce7; color: #15803d; }
+    .choice-text { font-size: 13px; color: #1f2937; line-height: 1.6; margin-bottom: 4px; font-weight: 600; }
+    .choice-detail { font-size: 11px; color: #6b5030; line-height: 1.7; margin-bottom: 4px; }
+    .choice-hint { font-size: 11px; color: #9a7848; }
+
+    /* Result */
+    .result-card { border-radius: 14px; padding: 16px 18px; margin-bottom: 10px; }
+    .result-card.great { background: #f0fdf4; border: 2px solid #4ade80; }
+    .result-card.good { background: #f0fdf4; border: 2px solid #86efac; }
+    .result-card.bad { background: #fef2f2; border: 2px solid #fca5a5; }
+    .result-card.neutral { background: #f8fafc; border: 2px solid #cbd5e1; }
+    .result-emoji { font-size: 32px; margin-bottom: 8px; }
+    .result-title { font-size: 16px; font-weight: 700; margin-bottom: 8px; color: #1a0a00; }
+    .result-body { font-size: 13px; line-height: 1.9; color: #374151; margin-bottom: 10px; white-space: pre-line; }
+    .result-explain { font-size: 12px; color: #5a4030; line-height: 1.8; background: rgba(200,128,10,0.07); border-left: 3px solid #c8800a; padding: 8px 12px; border-radius: 0 8px 8px 0; margin-bottom: 10px; }
+    .result-effect { display: inline-block; padding: 4px 14px; border-radius: 20px; font-size: 13px; font-weight: 700; }
+    .effect-pos { background: #dcfce7; color: #15803d; }
+    .effect-neg { background: #fee2e2; color: #dc2626; }
+    .effect-neu { background: #f1f5f9; color: #475569; }
+
+    /* 運命の風 */
+    .wind-phase { text-align: center; padding: 10px 0; }
+    .wind-card { border-radius: 14px; padding: 18px; margin-bottom: 12px; border: 2px dashed; animation: windblow 0.5s ease; }
+    .wind-card.fortune { background: linear-gradient(145deg, #fffbeb, #fef3c7); border-color: #f59e0b; }
+    .wind-card.misfortune { background: linear-gradient(145deg, #fef2f2, #fee2e2); border-color: #ef4444; }
+    .wind-card.neutral { background: linear-gradient(145deg, #f8fafc, #f1f5f9); border-color: #94a3b8; }
+    @keyframes windblow { 0%{opacity:0;transform:scale(0.9) rotate(-2deg)} 60%{transform:scale(1.03) rotate(1deg)} 100%{opacity:1;transform:scale(1) rotate(0)} }
+    .wind-icon { font-size: 44px; margin-bottom: 8px; }
+    .wind-title { font-size: 15px; font-weight: 700; color: #1a0a00; margin-bottom: 6px; }
+    .wind-body { font-size: 13px; color: #374151; line-height: 1.9; margin-bottom: 8px; }
+    .wind-note { font-size: 11px; color: #6b5030; font-style: italic; line-height: 1.7; }
+    .wind-effect-pos { color: #15803d; font-weight: 700; font-size: 14px; }
+    .wind-effect-neg { color: #dc2626; font-weight: 700; font-size: 14px; }
+    .wind-effect-neu { color: #475569; font-size: 13px; }
+    .wind-total { font-size: 12px; color: #6b5030; margin-top: 6px; }
+
+    .wind-btn { width: 100%; background: linear-gradient(135deg, #7c3aed, #a855f7); color: white; border: none; border-radius: 14px; padding: 13px; font-size: 15px; font-weight: 700; margin-top: 10px; transition: 0.2s; box-shadow: 0 4px 14px rgba(124,58,237,0.3); }
+    .wind-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(124,58,237,0.4); }
+    .next-btn { width: 100%; background: linear-gradient(135deg, #1a0a00, #3d1a00); color: #f8d878; border: none; border-radius: 14px; padding: 13px; font-size: 15px; font-weight: 700; letter-spacing: 0.04em; transition: 0.2s; margin-top: 8px; }
+    .next-btn:hover { transform: translateY(-1px); box-shadow: 0 6px 18px rgba(26,10,0,0.25); }
+    .draw-btn { width: 100%; background: linear-gradient(135deg, #c8800a, #f8a020); color: white; border: none; border-radius: 14px; padding: 15px; font-size: 16px; font-weight: 700; letter-spacing: 0.04em; transition: 0.2s; box-shadow: 0 4px 14px rgba(200,128,10,0.3); }
+    .draw-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(200,128,10,0.4); }
+
+    /* History */
+    .history-wrap { background: white; border: 1px solid #e8dcc8; border-radius: 14px; padding: 14px 16px; }
+    .history-ttl { font-size: 11px; color: #9a8868; font-weight: 700; margin-bottom: 10px; }
+    .history-row { display: flex; gap: 10px; align-items: flex-start; padding: 6px 0; border-bottom: 1px solid #f0e8d8; }
+    .history-row:last-child { border-bottom: none; }
+    .history-t { font-size: 10px; color: #c8800a; font-weight: 700; min-width: 22px; padding-top: 2px; }
+    .history-txt { font-size: 11px; color: #4a3010; line-height: 1.7; flex: 1; }
+    .hbadge { font-size: 10px; padding: 1px 7px; border-radius: 20px; flex-shrink: 0; }
+    .hbadge-p { background: #dcfce7; color: #15803d; }
+    .hbadge-n { background: #fee2e2; color: #dc2626; }
+    .hbadge-u { background: #f1f5f9; color: #475569; }
+
+    /* End screen */
+    .end-screen { background: linear-gradient(160deg, #060310 0%, #120830 50%, #060310 100%); }
+    .end-box { text-align: center; max-width: 520px; width: 100%; }
+    .end-moon-display { font-size: 90px; margin-bottom: 10px; filter: drop-shadow(0 0 30px rgba(248,216,120,0.7)); animation: moonpulse 3s ease-in-out infinite; }
+    @keyframes moonpulse { 0%,100%{filter:drop-shadow(0 0 20px rgba(248,216,120,0.5))} 50%{filter:drop-shadow(0 0 40px rgba(248,216,120,0.9))} }
+    .end-moon-label { font-size: 13px; color: #c8a878; margin-bottom: 6px; letter-spacing: 0.05em; }
+    .end-title { font-size: 26px; font-weight: 700; color: #f8d878; margin-bottom: 4px; letter-spacing: 0.05em; }
+    .end-subtitle { font-size: 13px; color: #a88858; margin-bottom: 20px; }
+    .moon-meter { display: flex; justify-content: center; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+    .moon-step { display: flex; flex-direction: column; align-items: center; gap: 4px; opacity: 0.35; transition: 0.3s; }
+    .moon-step.lit { opacity: 1; }
+    .moon-step-icon { font-size: 28px; }
+    .moon-step-label { font-size: 9px; color: #c8a878; }
+    .end-score-box { background: rgba(255,255,255,0.05); border: 1px solid rgba(248,216,120,0.2); border-radius: 16px; padding: 20px; margin-bottom: 16px; }
+    .end-score-row { display: flex; gap: 16px; justify-content: center; align-items: flex-end; margin-bottom: 6px; flex-wrap: wrap; }
+    .end-score-num { font-size: 52px; font-weight: 700; color: #f8d878; line-height: 1; }
+    .end-score-sub { font-size: 12px; color: #a88858; margin-bottom: 14px; }
+    .wind-stat { font-size: 11px; color: #9a7878; background: rgba(255,255,255,0.05); border-radius: 8px; padding: 6px 12px; margin-bottom: 12px; line-height: 1.9; }
+    .end-rank-badge { font-size: 20px; font-weight: 700; padding: 10px 28px; border-radius: 30px; display: inline-block; margin-bottom: 12px; letter-spacing: 0.05em; }
+    .rank-full { background: linear-gradient(135deg, #f8d050, #f8a020); color: #1a0a00; box-shadow: 0 4px 20px rgba(248,160,32,0.5); }
+    .rank-3q { background: linear-gradient(135deg, #c0c8e0, #8090b8); color: #1a1a2a; }
+    .rank-half { background: linear-gradient(135deg, #c8d0a0, #909870); color: #2a2a10; }
+    .rank-thin { background: rgba(255,255,255,0.1); color: #c8c8c8; border: 1px solid rgba(255,255,255,0.2); }
+    .end-catchcopy { font-size: 17px; font-weight: 700; color: #f8d878; margin-bottom: 8px; line-height: 1.5; white-space: pre-line; }
+    .end-comment { font-size: 12px; color: #c8a878; line-height: 1.9; margin-bottom: 18px; }
+    .end-poem { font-size: 12px; color: #8a7060; line-height: 2.2; margin-bottom: 20px; letter-spacing: 0.05em; border-top: 1px solid rgba(248,216,120,0.15); padding-top: 16px; }
+    .review-box { background: rgba(255,255,255,0.04); border: 1px solid rgba(248,216,120,0.15); border-radius: 14px; padding: 14px 16px; margin-bottom: 18px; text-align: left; }
+    .review-ttl { font-size: 11px; color: #c8a878; font-weight: 700; margin-bottom: 10px; }
+    .review-q { font-size: 12px; color: #a88858; line-height: 1.9; padding-left: 12px; border-left: 2px solid rgba(248,216,120,0.3); margin-bottom: 7px; }
+    .replay-btn { background: linear-gradient(135deg, #c8800a, #f8a020); color: white; border: none; border-radius: 14px; padding: 13px 40px; font-size: 15px; font-weight: 700; transition: 0.2s; }
+    .replay-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 22px rgba(200,128,10,0.4); }
+
+    .fade-in { animation: fadein 0.3s ease; }
+    @keyframes fadein { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+    .card-appear { animation: cardappear 0.4s ease; }
+    @keyframes cardappear { 0%{opacity:0;transform:scale(0.95) translateY(8px)} 100%{opacity:1;transform:scale(1) translateY(0)} }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState } = React;
+
+// ===== 運命の風イベント（ランダム） =====
+// 各ターンに対応した「運命の風」の候補。毎回ランダムに1つ選ばれる
+const WIND_EVENTS = [
+  // ターン1
+  [
+    { type: 'fortune', icon: '🌸', title: '宮中で評判が広まった！', body: '道長の礼儀正しさが噂になり、思わぬ貴族から声をかけられた。', note: '※これは道長の行動とは関係なく、たまたま運よく広まった。', effect: 2 },
+    { type: 'neutral', icon: '🍃', title: '風は穏やかに吹く…', body: '今回は特に大きな出来事はなかった。実力通りの結果が続く。', note: '※運も不運もないターン。純粋に自分たちの判断が結果を左右した。', effect: 0 },
+    { type: 'misfortune', icon: '🌧', title: '宮中で疫病が流行った…', body: '病が広まり、多くの貴族が欠席。道長の計画も少し狂った。', note: '※平安時代は疫病がたびたび流行り、政治にも影響を与えた。これは道長のせいではない。', effect: -1 },
+  ],
+  // ターン2
+  [
+    { type: 'fortune', icon: '👑', title: '一条天皇が道長に好感を持った！', body: '天皇が道長の評判を聞いて、自ら声をかけてくれた。運が味方した！', note: '※道長の実力ではなく、たまたま天皇の耳に届いた運のよさ。', effect: 3 },
+    { type: 'neutral', icon: '🍃', title: '風は穏やかに吹く…', body: '特別な出来事はなかった。自分たちの選択がそのまま結果につながった。', note: '', effect: 0 },
+    { type: 'misfortune', icon: '⚡', title: '突然のライバル登場！', body: '別の有力貴族が一条天皇に接近。道長の立場がやや危うくなった。', note: '※政治はいつも予想外の動きがある。これは道長の判断ではなく、相手の動きによる影響。', effect: -2 },
+  ],
+  // ターン3
+  [
+    { type: 'fortune', icon: '🎯', title: '伊周が自ら失態（しったい）を犯した！', body: '伊周が天皇の前で大きなミスをした。道長には棚ぼたの好機！', note: '※「長徳の変」の布石。伊周は自滅に向かっていた。道長の実力ではなくライバルの自滅。', effect: 3 },
+    { type: 'neutral', icon: '🍃', title: '風は穏やかに吹く…', body: '今回は特に大きな出来事はなかった。', note: '', effect: 0 },
+    { type: 'misfortune', icon: '🌩', title: '伊周が天皇に贈り物をして好感度アップ…', body: 'ライバルの伊周が先手を打ってきた。道長は出遅れた格好に。', note: '※政治は常に相手もあること。どれだけ賢く動いても、ライバルの動きで状況は変わる。', effect: -1 },
+  ],
+  // ターン4
+  [
+    { type: 'fortune', icon: '🌟', title: '兄・道兼が急死！権力の座が空いた！', body: '道兼が関白になってわずか数日で亡くなった。道長に巡ってきた「運命の一手」。', note: '※これは実際に起きた出来事。道長の行動とは関係なく、運が彼に味方した決定的な場面。', effect: 3 },
+    { type: 'neutral', icon: '🍃', title: '風は穏やかに吹く…', body: '特別な出来事はなかった。', note: '', effect: 0 },
+    { type: 'misfortune', icon: '😰', title: '有力貴族が連合して道長に反対した…', body: '「道長が権力を握るのは早すぎる」と複数の貴族が結束して反発した。', note: '※どれだけ正しい判断をしても、周囲の状況や感情が邪魔をすることがある。', effect: -2 },
+  ],
+  // ターン5
+  [
+    { type: 'fortune', icon: '📚', title: '彰子の教養が天皇の心をつかんだ！', body: '彰子の知性と品格が一条天皇に深く印象づけられた。道長の計画以上の効果！', note: '※娘の才能・人柄という「道長がコントロールできない要素」が結果を左右した。', effect: 3 },
+    { type: 'neutral', icon: '🍃', title: '風は穏やかに吹く…', body: '特別な出来事はなかった。', note: '', effect: 0 },
+    { type: 'misfortune', icon: '💔', title: '一条天皇は定子（ていし）への思いが強かった…', body: '天皇の心はまだ定子（伊周の妹）にあり、彰子への関心がなかなか高まらない。', note: '※天皇の「心」は道長でも動かせない。人の感情というものは権力でもコントロールできない。', effect: -2 },
+  ],
+  // ターン6
+  [
+    { type: 'fortune', icon: '🌕', title: '外孫・敦成親王が元気に成長！', body: '彰子の産んだ皇子が健やかに育ち、皇太子の有力候補に。道長の夢が現実に！', note: '※子どもが元気に育つかどうかは、当時の医療では完全に「運」の要素が大きかった。', effect: 4 },
+    { type: 'neutral', icon: '🍃', title: '風は穏やかに吹く…', body: '特別な出来事はなかった。', note: '', effect: 0 },
+    { type: 'misfortune', icon: '🌧', title: '一条天皇の体調が優れない…', body: '天皇の病が宮中に暗い影を落とした。道長の計画にも不確実さが漂う。', note: '※一条天皇は実際に1011年に崩御（亡くなった）。天皇の健康も道長にはどうにもできなかった。', effect: -1 },
+  ],
+  // ターン7
+  [
+    { type: 'fortune', icon: '🙏', title: '出家後も周囲の敬意は変わらず！', body: '道長が出家しても、貴族たちは変わらず敬い続けた。', note: '※道長の長年の実績が「運」を呼び込んだとも言える場面。', effect: 2 },
+    { type: 'neutral', icon: '🍃', title: '風は穏やかに吹く…', body: '特別な出来事はなかった。穏やかな晩年。', note: '', effect: 0 },
+    { type: 'misfortune', icon: '😷', title: '道長が病に倒れた…', body: '出家後、道長は持病（糖尿病とも言われる）が悪化した。人間は運命から逃れられない。', note: '※実際の道長も晩年は病に苦しんだ。どれだけ権力があっても、病だけはどうにもならなかった。', effect: -1 },
+  ],
+];
+
+// ===== ゲームデータ =====
+const CARDS = [
+  {
+    id: 1, era: '青年期（せいねんき）', turn: 1,
+    title: '父・兼家（ちち・かねいえ）から命令が下る！',
+    body: '父の藤原兼家（ふじわらのかねいえ）から「宮中（きゅうちゅう）の有力者に近づいて、藤原家の地位を守れ」と命じられた。さあ、どう動く？',
+    glossary: [
+      { term: '宮中（きゅうちゅう）', desc: '天皇が住む御所（ごしょ）の中のこと。貴族たちが天皇に仕えて働く場所。' },
+      { term: '有力者（ゆうりょくしゃ）', desc: '天皇に近い立場で、政治に影響力をもつ重要な人物のこと。' },
+    ],
+    choices: [
+      {
+        text: '宮中の儀式（ぎしき）や行事に毎回出席し、礼儀正しく振る舞う',
+        risk: 'low', riskLabel: 'リスク小・着実',
+        detail: '→ 貴族たちへの挨拶を欠かさず、記録係の仕事も丁寧にこなす',
+        hint: '💡 急がば回れ。人望は時間をかけて積み上がる。',
+        result: { type: 'good', emoji: '🌸', title: '人望（じんぼう）を少しずつ積み上げた！', body: '礼儀正しさと真面目さが評判になり、宮中での信頼が高まってきた。', explain: '平安時代の政治は「礼儀」と「人間関係」が全て。天皇や他の貴族に「この人は信頼できる」と思わせることが、出世への第一歩だった。', power: 2 }
+      },
+      {
+        text: '父・兼家の名前を使って、有力貴族に直接「つきあいたい」と申し込む',
+        risk: 'high', riskLabel: 'リスク大・博打',
+        detail: '→ 父の権力を背景に、強気で売り込む作戦',
+        hint: '💡 早く結果は出るかもしれないが、「偉そうだ」と思われる危険も。',
+        result: { type: 'bad', emoji: '⚠️', title: '反感（はんかん）を買ってしまった…', body: '「兼家の息子だからって威張るな」と陰口をたたかれ、貴族たちに警戒された。父からも「下手を打った」と叱られた。', explain: '権力を見せびらかすと、周りの人は警戒して離れていく。平安時代の政治でも「空気を読む力」と「謙虚さ」は必須の能力だった。', power: -1 }
+      },
+      {
+        text: '天皇に近い蔵人（くろうど）の仕事を志願して、宮中の内側から人脈を作る',
+        risk: 'mid', riskLabel: 'リスク中・積極策',
+        detail: '→ 天皇の身近で働く役職に挑戦し、内側から信頼を積む',
+        hint: '💡 地位は低いが、天皇のそばで働けば見てもらえる。',
+        result: { type: 'good', emoji: '✨', title: '天皇の側近（そっきん）として存在感アップ！', body: '天皇のそばで働くことで、宮中の内側の動きがわかるようになった。貴族たちからも「あの若者はやる気がある」と注目された。', explain: '蔵人（くろうど）とは天皇の秘書のような役職。ここから出世した貴族も多く、道長も若い頃に宮中の仕事で実績を積んだ。', power: 1 }
+      },
+    ]
+  },
+  {
+    id: 2, era: '青年期（せいねんき）', turn: 2,
+    title: '花山天皇（かざんてんのう）が突然やめた！',
+    body: '花山天皇が突然出家（しゅっけ）して天皇をやめてしまった！幼い一条天皇（いちじょうてんのう）が新しく即位（そくい）する。\n\n⭐ポイント：天皇に近づき「外戚（がいせき）」になることが、藤原氏の権力の秘密！どう動く？',
+    glossary: [
+      { term: '出家（しゅっけ）', desc: '仏教のお坊さんになること。天皇をやめる口実として使われることもあった。' },
+      { term: '即位（そくい）', desc: '新しい天皇が正式に位につくこと。' },
+      { term: '外戚（がいせき）とは？', desc: '天皇の母方の祖父や親族のこと。藤原氏は「娘を天皇のお妃（きさき）にして子どもを産んでもらい、その子が天皇になったとき外祖父として権力を握る」という戦略をとった。これが摂関政治の仕組み！' },
+      { term: '摂関政治（せっかんせいじ）', desc: '天皇が幼いとき「摂政」、成人後は「関白」として藤原氏が政治を動かした仕組み。娘を天皇に嫁がせ、その子を天皇にして外戚になることが権力維持の核心だった。' },
+    ],
+    choices: [
+      {
+        text: '一条天皇を養育（ようい）する役職を申し出て、幼い天皇のそばに仕える',
+        risk: 'high', riskLabel: 'リスク大・大逆転も',
+        detail: '→ 天皇が幼いうちから信頼関係を築く積極策',
+        hint: '💡 うまくいけば大きい。でも「立場をわきまえろ」と怒られる危険も。',
+        result: { type: 'great', emoji: '👑', title: '幼い天皇の信頼を勝ち取った！', body: '天皇に近い立場を確保し、道長の影響力が急激に高まった。', explain: '天皇の信頼を得ることが平安時代の政治では最重要。ただしこれも、一条天皇が即位したという「幸運な状況変化」があってこそだった。', power: 4 }
+      },
+      {
+        text: '父・兼家を通じて、藤原氏全体で一条天皇の後見（こうけん）役に名乗りを上げる',
+        risk: 'mid', riskLabel: 'リスク中・一族で動く',
+        detail: '→ 個人ではなく一族の力を結集して、天皇家との関係を強化する',
+        hint: '💡 個人より一族でまとまる方が安全。外戚戦略の基本。',
+        result: { type: 'good', emoji: '🤝', title: '藤原氏全体の地位が上がった！', body: '一族の結束が、藤原氏と一条天皇家のつながりを強固にした。道長個人の力も少し高まった。', explain: '藤原氏の強みは「一族全体で動く」こと。兄の道隆がこの時期に実権を握り、道長もその恩恵を受けた。ただし道長はまだ兄たちの陰にいた。', power: 2 }
+      },
+      {
+        text: '今は様子を見て、どの勢力が台頭（たいとう）するか情報収集に徹する',
+        risk: 'low', riskLabel: 'リスク小・慎重策',
+        detail: '→ 宮中の動きを観察し、リスクを避けて安全な立場を保つ',
+        hint: '💡 傷はつかないが、チャンスを逃す可能性がある。',
+        result: { type: 'neutral', emoji: '📜', title: '慎重すぎて出遅れた…', body: '混乱に巻き込まれずに済んだが、他の貴族が先に天皇家との関係を固めてしまった。', explain: '安全策をとりすぎると、チャンスを逃す。平安時代の歴史は「思い切った決断をした者が勝ち上がった」例が多い。', power: 1 }
+      },
+    ]
+  },
+  {
+    id: 3, era: '競争期（きょうそうき）', turn: 3,
+    title: 'ライバル・伊周（これちか）が追い上げてくる！',
+    body: '兄・道隆（みちたか）が病で倒れ、息子の伊周（これちか）が実権を握ろうとしている。伊周の妹・定子（ていし）は一条天皇の皇后（こうごう）で、天皇の信頼も厚い。このままでは道長の出番がなくなってしまう！',
+    glossary: [
+      { term: '皇后（こうごう）', desc: '天皇のお妃（きさき）の中で最も高い地位の人。伊周の妹・定子がここに。これが伊周の最大の強みだった。' },
+      { term: '関白（かんぱく）', desc: '成人した天皇を補佐して政治を行う最高位の役職。道隆が亡くなれば、次は誰がなるか…。' },
+    ],
+    choices: [
+      {
+        text: '伊周に対抗して、自分が関白（かんぱく）候補だと貴族たちに積極的にアピールする',
+        risk: 'high', riskLabel: 'リスク大・強引',
+        detail: '→ 宴（うたげ）を開いて貴族たちを招き、自分の存在感を見せつける',
+        hint: '💡 強くアピールできるが、「まだ早い」と反感を買うかも。',
+        result: { type: 'neutral', emoji: '⚔️', title: '強引すぎて反発された…', body: '「道長は焦りすぎだ」と一部の貴族に批判された。伊周との対立が表面化して、両方とも消耗した。', explain: '正面衝突は両方が傷つく。平安時代の政治家は表向き穏やかに、裏でしっかり根回しすることが多かった。道長も最終的にはこのスタイルを身につけた。', power: 1 }
+      },
+      {
+        text: '伊周とは直接争わず、一条天皇への奉仕（ほうし）に専念して信頼を静かに積む',
+        risk: 'low', riskLabel: 'リスク小・耐える',
+        detail: '→ 宮中での仕事を黙々とこなし、天皇からの信頼を地道に高める',
+        hint: '💡 無駄な争いを避けて、じっくり実力をつける戦略。',
+        result: { type: 'good', emoji: '🌿', title: '静かに信頼を積み上げた！', body: '派手な動きをしなかったことで余計な反感を生まず、天皇からの信頼が少しずつ高まった。後の布石になった。', explain: '「争わない」という選択が後に生きた。実際の道長も、伊周との正面衝突よりも、天皇や有力貴族からの信頼を積み上げることに力を注いだ。', power: 2 }
+      },
+      {
+        text: '伊周と関係の深い貴族たちに個別に会い、道長への支持をひそかに取り付ける',
+        risk: 'mid', riskLabel: 'リスク中・根回し',
+        detail: '→ 表向きは穏やかに、裏では着実に「道長派」を増やす工作をする',
+        hint: '💡 地道だが確実。「根回し上手」は平安貴族の必須スキル。',
+        result: { type: 'good', emoji: '📖', title: '着実に支持者（しじしゃ）を増やした！', body: '複数の貴族が「いざとなれば道長を支持する」という約束を取り付けた。後の「長徳の変（ちょうとくのへん）」で伊周が失脚したとき、この根回しが生きた。', explain: '「長徳の変」とは997年に伊周が起こした事件で、伊周は流罪（るざい＝島流し）になった。道長の慎重な根回しがここで活きたと言われる。', power: 2 }
+      },
+    ]
+  },
+  {
+    id: 4, era: '競争期（きょうそうき）', turn: 4,
+    title: '兄たちが次々と亡くなった…',
+    body: '兄の道隆（みちたか）が995年に病死。後継ぎの道兼（みちかね）も関白になって7日で急死。権力の座が突然空っぽになった。\n\n⭐ここが道長の最大の「運」のポイント！どう動く？',
+    glossary: [
+      { term: '摂政・関白（せっしょう・かんぱく）', desc: '天皇を補佐する最高位の役職。藤原氏がずっと独占してきた。道長もここを目指す。' },
+      { term: '内大臣（ないだいじん）', desc: '太政大臣・左大臣・右大臣に次ぐ高い役職。道長はここから出世した。' },
+      { term: '道長の「運」とは？', desc: '道長が権力を握れた最大の理由は「兄2人が病で相次いで亡くなり、ライバルの伊周も失脚したこと」。自分の努力ではなく、周りの状況が劇的に変化した。これを「棚からぼた餅」という言葉で説明する歴史家もいる。' },
+    ],
+    choices: [
+      {
+        text: '「今こそ自分の番だ」と一条天皇に謁見（えっけん）を願い出て、左大臣への任命を求める',
+        risk: 'high', riskLabel: 'リスク大・今がチャンス',
+        detail: '→ タイミングを逃さず、天皇に直接自分の意欲をアピールする',
+        hint: '💡 チャンスの神様は「前髪」しかない。ためらわず動くか？',
+        result: { type: 'great', emoji: '🔥', title: 'タイミングをつかんだ！', body: '「兄たちが亡くなった」という「運」が道長に大きなチャンスをくれた。そこで素早く動いたことで、内大臣→右大臣→左大臣と一気に出世した。', explain: '実際の道長の出世は「自分の実力で地位をもぎとった」というより、ライバルが次々いなくなった「幸運な状況」のおかげだった。でも、その瞬間に行動できたことは本物の判断力だ。', power: 5 }
+      },
+      {
+        text: '天皇に「自分はまだ力不足です」と謙遜（けんそん）しつつ、推薦してくれる貴族を探す',
+        risk: 'mid', riskLabel: 'リスク中・謙虚に動く',
+        detail: '→ 表向き謙虚を装いながら、裏では支持者に自分を推薦させる',
+        hint: '💡 平安貴族らしい「謙虚に見せる」戦略。品よく見える。',
+        result: { type: 'good', emoji: '🏛', title: '天皇から信任（しんにん）された！', body: '謙虚な姿勢が天皇に好印象を与え、「道長なら任せられる」として内大臣に任命された。', explain: '謙虚な姿勢は貴族社会で高く評価された。道長はこうした「見せ方」の巧みさも持っていた。ただし最終的な出世は「兄の死」という運があってこそ。', power: 3 }
+      },
+      {
+        text: '他の有力貴族たちと協議（きょうぎ）し、「次の関白は誰がふさわしいか」を話し合わせる',
+        risk: 'low', riskLabel: 'リスク小・慎重に合意',
+        detail: '→ 独断を避け、貴族たちの合意を作り上げてから動く',
+        hint: '💡 反発は少ないが、他の誰かが先に推薦されてしまうかも。',
+        result: { type: 'good', emoji: '🤝', title: '貴族たちの合意で地位を得た！', body: '根回し（ねまわし）が効いて、複数の貴族から支持を集め、内大臣に任命された。', explain: '「根回し」とは、事前に関係者に話を通して合意を取り付けること。日本の政治では昔から大切な技術だ。ただし時間がかかりすぎると機会を逃す。', power: 2 }
+      },
+    ]
+  },
+  {
+    id: 5, era: '頂点期（ちょうてんき）', turn: 5,
+    title: '娘・彰子（しょうし）を天皇家に入内（じゅだい）させる！',
+    body: '娘の彰子（当時11歳！）を一条天皇のお妃として宮中に入れる計画。外戚（がいせき）戦略の最大の山場だ。天皇に気に入ってもらうために、どんな準備をする？',
+    glossary: [
+      { term: '入内（じゅだい）', desc: '貴族の娘が天皇のお妃として宮中に入ること。道長の権力維持の最重要戦略。' },
+      { term: '外戚（がいせき）', desc: '天皇の母方の親族のこと。彰子が天皇の子を産めば、道長はその子の「外祖父」になる。これが藤原氏の権力の源。' },
+      { term: '紫式部（むらさきしきぶ）', desc: '「源氏物語（げんじものがたり）」を書いた女性作家。道長が彰子のために招いた才能ある女性の一人。清少納言（せいしょうなごん）とはライバル関係とも言われる。' },
+    ],
+    choices: [
+      {
+        text: '紫式部など才能ある女性たちを彰子のそばに集めて、文化サロンを作る',
+        risk: 'mid', riskLabel: 'リスク中・文化戦略',
+        detail: '→ 天皇が「また彰子のところへ行きたい」と思えるような知的な場を演出する',
+        hint: '💡 天皇の心をつかむのは「政治力」だけではなく「文化の魅力」！',
+        result: { type: 'great', emoji: '📚', title: '文化の力で天皇の心をつかんだ！', body: '彰子のもとに才能ある女性が集まり、天皇が通い続けた。道長の威信（いしん）が最高潮に！', explain: '実際にこの作戦が成功した。紫式部が「源氏物語」を書いたのもこの彰子サロンがあってこそ。文化が政治を動かした平安時代の特徴がよく出ている。', power: 5 }
+      },
+      {
+        text: '彰子の衣装や調度品（ちょうどひん）に莫大（ばくだい）なお金をかけて、格の高さを見せる',
+        risk: 'low', riskLabel: 'リスク小・見た目重視',
+        detail: '→ 「この家の娘はこれほど立派だ」と全貴族に示す豪華な演出',
+        hint: '💡 確実に格は上がる。でも天皇の「心」は動かせないかも。',
+        result: { type: 'good', emoji: '💎', title: '藤原家の格の高さを示した！', body: '彰子の衣装と調度の豪華さが評判になり、天皇家との縁組みが格式あるものと認められた。', explain: '平安時代は衣装や儀式の豪華さが身分を示す大切な要素だった。「見た目の政治」も軽視できない。ただし天皇の気持ちを変えるには限界があった。', power: 3 }
+      },
+      {
+        text: '定子（ていし）系の貴族たちと交渉して、彰子を正式な皇后（こうごう）の地位につかせる',
+        risk: 'high', riskLabel: 'リスク大・強引な政治工作',
+        detail: '→ 一条天皇がまだ定子を愛していても、制度的に彰子の地位を固める',
+        hint: '💡 制度で押し切れるが、天皇の反感を買う危険がある。',
+        result: { type: 'good', emoji: '⚡', title: '制度で彰子の地位を確保した！', body: '政治工作で彰子の位は確保した。ただ一条天皇の心はまだ定子にあり、関係は複雑だった。', explain: '実際に道長は1000年に彰子を中宮（ちゅうぐう＝皇后と同じ地位）にした。しかし一条天皇は定子を愛し続けた。権力で制度は変えられても、人の心は変えられない。', power: 2 }
+      },
+    ]
+  },
+  {
+    id: 6, era: '頂点期（ちょうてんき）', turn: 6,
+    title: '外孫・敦成親王（あつひらしんのう）が皇太子になった！',
+    body: '彰子が産んだ敦成親王が皇太子（こうたいし）に！道長は天皇の「外祖父（がいそふ）」になる。権力はまさに頂点へ。この最高の瞬間をどう飾る？',
+    glossary: [
+      { term: '皇太子（こうたいし）', desc: '次の天皇になる予定の人。この子が天皇になれば、道長はその外祖父として権力を維持できる。' },
+      { term: '外祖父（がいそふ）', desc: '母方のおじいさんのこと。天皇の外祖父になることが、藤原氏が権力を世代を超えて維持できた最大の理由。' },
+      { term: '望月（もちづき）', desc: '満月のこと。「欠けたところがない完全な月」として道長が自分の境遇を例えた。1018年の宴で詠まれた歌。' },
+    ],
+    choices: [
+      {
+        text: '盛大な「望月の宴（もちづきのうたげ）」を開いて、自分の権勢（けんせい）を天下に示す',
+        risk: 'mid', riskLabel: 'リスク中・一世一代',
+        detail: '→ 全貴族を招いた大宴会を開き、あの有名な歌を詠む',
+        hint: '💡 あの有名な歌はここで生まれた！歴史の瞬間を作れるか？',
+        result: { type: 'great', emoji: '🌕', title: '「この世をば」の瞬間！', body: '「この世をば 我が世とぞ思ふ 望月の 欠けたる事も なしと思へば」\n\n道長の権勢はまさに絶頂に達した！', explain: '満月（もちづき）は「何一つ欠けていない完全な状態」。この歌が詠まれた1018年こそが道長の頂点。ただし「運」がなければこの瞬間はなかった。自分の力だけでこうなれたのか？ここが重要な問いだ。', power: 6 }
+      },
+      {
+        text: '豪華な宴はあえて控え、天皇家への感謝の気持ちを伝える静かな儀式（ぎしき）を行う',
+        risk: 'low', riskLabel: 'リスク小・品がある',
+        detail: '→ 「自分の力ではなく、天皇のおかげです」と謙虚に振る舞う',
+        hint: '💡 貴族社会では「謙虚さ」が最大の美徳とされた。',
+        result: { type: 'good', emoji: '🌙', title: '謙虚な姿勢が貴族に好評だった！', body: '「道長らしい」と周囲から尊敬された。長期的な安定につながった。', explain: '平安貴族の文化では、喜びを大げさに表現しないことが「上品さ」だった。でも実際の道長は大宴会を開いた。どちらが「正解」かは歴史家でも意見が分かれる。', power: 3 }
+      },
+      {
+        text: '次の娘・妍子（けんし）や威子（いし）も天皇家に嫁がせ、権力基盤をさらに広げる',
+        risk: 'high', riskLabel: 'リスク大・まだまだ貪欲',
+        detail: '→ 「一人じゃ足りない、複数の娘を天皇家に！」と積極的に動く',
+        hint: '💡 貪欲すぎると周囲の反発を招く。でも実際の道長は…？',
+        result: { type: 'good', emoji: '👑', title: '「一家三后（いっかさんこう）」を実現！', body: '道長の3人の娘が全員、天皇のお妃となった。これは前代未聞の偉業！でも晩年には反感も…', explain: '実際の道長は3人の娘を天皇家に入れた（一家三后）。これは前代未聞の権勢。しかし「やりすぎ」との声もあった。権力の絶頂は没落の始まりでもある。', power: 4 }
+      },
+    ]
+  },
+  {
+    id: 7, era: '晩年期（ばんねんき）', turn: 7,
+    title: '出家（しゅっけ）の決断…そして病との戦い',
+    body: '権力の頂点に立った道長だが、体の衰えを感じ始めた。1019年、道長は出家してお坊さんになる。しかし病（糖尿病とも言われる）は悪化していく。権力者として、どう晩年を生きるか？',
+    glossary: [
+      { term: '出家（しゅっけ）', desc: 'お坊さんになること。貴族が出家しても政治的な影響力を保つことは多かった。道長は出家後も「院政」のような形で影響力を持ち続けた。' },
+      { term: '法成寺（ほうじょうじ）', desc: '道長が莫大なお金をかけて建てた豪華なお寺。自分の権力を誇示（こじ）するためでもあり、仏への信仰のためでもあった。' },
+      { term: '摂関政治の限界（げんかい）', desc: '道長の死後、息子の頼通（よりみち）が権力を継いだが、天皇に嫁がせる娘がいなかったため外戚になれず。やがて「院政（いんせい）」という新しい政治の仕組みに取って代わられた。' },
+    ],
+    choices: [
+      {
+        text: '法成寺（ほうじょうじ）の建設に力を注ぎ、仏の力で権力と名声を後世に残す',
+        risk: 'mid', riskLabel: 'リスク中・後世への遺産',
+        detail: '→ 莫大な費用をかけた壮大なお寺を作り、道長の名前を永遠に刻む',
+        hint: '💡 当時の人々にとって、寺の建設は「功徳（くどく）を積む」最大の行い。',
+        result: { type: 'great', emoji: '🏯', title: '法成寺が平安の絶景に輝く！', body: '「この世の極楽浄土（ごくらくじょうど）だ」と称えられた豪華な法成寺が完成した。道長の名前は後世に語り継がれた。', explain: '法成寺は実際に道長が建立した寺で、その豪華さは「この世の極楽」と称えられた。道長は仏教に深く帰依（きえ）し、仏の力を信じていた。', power: 4 }
+      },
+      {
+        text: '息子・頼通（よりみち）に政治の実権を譲り、藤原氏の次世代に権力をつなぐ',
+        risk: 'low', riskLabel: 'リスク小・後継者に委ねる',
+        detail: '→ 自分の影響力を保ちながら、息子が権力を学べるように支援する',
+        hint: '💡 権力の継承（けいしょう）も政治家の重要な仕事。',
+        result: { type: 'good', emoji: '🌿', title: '頼通へのバトンタッチ…', body: '頼通が権力を受け継いだ。ただし頼通には天皇家に嫁がせる娘がおらず、外戚戦略を続けることができなかった…', explain: '摂関政治の「弱点」はここにあった。娘を天皇に嫁がせられなければ外戚になれない。頼通の時代に摂関政治は衰え、やがて院政に変わっていく。', power: 2 }
+      },
+      {
+        text: '病と戦いながらも「御堂関白記（みどうかんぱくき）」を書き続け、自分の生涯を記録する',
+        risk: 'low', riskLabel: 'リスク小・後世への記録',
+        detail: '→ 自らの日記に政治・文化・信仰を書き記し、歴史に証拠を残す',
+        hint: '💡 道長が実際に書いた日記は、今も国宝として残っている！',
+        result: { type: 'good', emoji: '📖', title: '「御堂関白記」が後世に残った！', body: '道長の日記は今も国宝として残り、平安時代を知る最重要の史料（しりょう）の一つになった。', explain: '「御堂関白記（みどうかんぱくき）」は2013年にユネスコの「世界の記憶」に登録された。道長の生涯が1000年後の私たちに直接伝わっているのは、この日記のおかげだ。', power: 2 }
+      },
+    ]
+  },
+];
+
+const MAX_POWER = 36;
+
+const MOON_LEVELS = [
+  { min: 30, moon: '🌕', label: '満月', rank: '摂政・太政大臣', catchcopy: '「この世をば 我が世とぞ思ふ」\n完璧な満月のような権勢を手に入れた！', comment: '道長そのものの生涯。判断力と運の両方が揃った結果だ。ただし問いかけてみよう——「これは実力だったか、運だったか？」', rankClass: 'rank-full' },
+  { min: 22, moon: '🌔', label: '十三夜月', rank: '左大臣・実力者', catchcopy: 'あと少しで満月！\n時代を動かした実力者として名を残す。', comment: '政治の中枢（ちゅうすう）に立ち、多くの決断を正解にした。運が少し足りなかったか、判断に惜しい場面もあった。でも立派な権力者だ。', rankClass: 'rank-3q' },
+  { min: 14, moon: '🌓', label: '半月', rank: '中納言・中級貴族', catchcopy: '半分の月。\n安全策か、運命の風にやられたか？', comment: '着実に地位は固めたが、大胆な一手が足りなかった。あるいは運命の風に何度か邪魔された？班でどのターンが転機だったか話し合おう。', rankClass: 'rank-half' },
+  { min: 0, moon: '🌑', label: '新月', rank: '平貴族', catchcopy: '月は見えない…\nでも道長も運がなければ同じかも！', comment: 'リスクをとらなすぎた、または運命の風に何度も邪魔された。運の悪さを実感した班こそ、「道長の成功は運だった」という視点が理解できる！', rankClass: 'rank-thin' },
+];
+
+function getMoonLevel(power) {
+  return MOON_LEVELS.find(l => power >= l.min);
+}
+
+// ===== タイトル画面 =====
+function TitleScreen({ onStart }) {
+  const [teamName, setTeamName] = useState('');
+  return (
+    <div className="screen title-screen">
+      <div className="title-box fade-in">
+        <div style={{ fontSize: 52, marginBottom: 12 }}>🌸</div>
+        <div className="title-main">道長の選択</div>
+        <div className="title-sub">― 平安権力ゲーム ―</div>
+        <div className="title-desc">
+          <b>🎴 遊び方</b><br />
+          ① カードを引く → 歴史のイベントが起きる<br />
+          ② 班で相談して、3つの作戦から1つを選ぶ<br />
+          ③ 結果を見たあと…「運命の風」が吹く！<br />
+          ④ 全7ターン終了後に「月の満ち欠け」で評価！<br />
+          <br />
+          <b>⏱ 目安：15〜20分</b>
+        </div>
+        <div className="title-wind-note">
+          💨 <b>「運命の風」とは？</b><br />
+          選択後に、自分の意思とは関係ない「運」の出来事が起きることがある。道長の成功は実力だけでなく、運も大きかった——それを体験するルールだ！
+        </div>
+        <div style={{ marginBottom: 10, textAlign: 'left' }}>
+          <div style={{ fontSize: 12, color: '#c8a878', marginBottom: 6 }}>班の名前（省略OK）</div>
+          <input
+            className="team-input"
+            type="text"
+            value={teamName}
+            onChange={e => setTeamName(e.target.value)}
+            placeholder="例：第3班"
+            maxLength={10}
+          />
+        </div>
+        <button className="start-btn" onClick={() => onStart(teamName || '道長班')}>
+          🎴 カードを引き始める
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ===== ゲーム画面 =====
+function GameScreen({ teamName, onEnd }) {
+  const [turn, setTurn] = useState(0);
+  const [power, setPower] = useState(0);
+  const [phase, setPhase] = useState('draw');
+  const [chosenResult, setChosenResult] = useState(null);
+  const [windEvent, setWindEvent] = useState(null);
+  const [history, setHistory] = useState([]);
+  const [windHistory, setWindHistory] = useState([]);
+
+  const card = CARDS[turn];
+  const progress = Math.min((power / MAX_POWER) * 100, 100);
+
+  const MILESTONES = [
+    { threshold: 5, label: '蔵人頭', emoji: '📜' },
+    { threshold: 10, label: '内大臣', emoji: '🏛' },
+    { threshold: 16, label: '右大臣', emoji: '⚖️' },
+    { threshold: 22, label: '左大臣', emoji: '👑' },
+    { threshold: 30, label: '摂政', emoji: '🌕' },
+  ];
+
+  const currentTitle = MILESTONES.filter(m => power >= m.threshold).slice(-1)[0];
+
+  const handleChoose = (choice) => {
+    const choicePower = choice.result.power;
+    const newPower = Math.max(0, power + choicePower);
+    setPower(newPower);
+    setChosenResult({ ...choice.result, choicePower, powerAfterChoice: newPower });
+    setHistory(prev => [...prev, { turn: turn + 1, card: card.title, choice: choice.text, power: choicePower }]);
+    setPhase('result');
+  };
+
+  const handleWindReveal = () => {
+    const winds = WIND_EVENTS[turn];
+    const wind = winds[Math.floor(Math.random() * winds.length)];
+    const newPower = Math.max(0, power + wind.effect);
+    setPower(newPower);
+    setWindEvent({ ...wind, powerAfterWind: newPower });
+    setWindHistory(prev => [...prev, { turn: turn + 1, effect: wind.effect, title: wind.title }]);
+    setPhase('wind');
+  };
+
+  const handleNext = () => {
+    if (turn >= CARDS.length - 1) {
+      onEnd(power, history, windHistory);
+      return;
+    }
+    setTurn(t => t + 1);
+    setPhase('draw');
+    setChosenResult(null);
+    setWindEvent(null);
+  };
+
+  return (
+    <div className="screen" style={{ alignItems: 'flex-start', background: '#fdf8f0', padding: 0 }}>
+      <div className="game-layout">
+
+        {/* ヘッダー */}
+        <div className="game-header">
+          <div>
+            <div className="game-title">🌸 道長の選択</div>
+            <div style={{ color: '#a88858', fontSize: 11, marginTop: 1 }}>{teamName}</div>
+          </div>
+          <div className="turn-badge">ターン {turn + 1} / {CARDS.length}</div>
+        </div>
+
+        {/* 影響力バー */}
+        <div className="progress-section">
+          <div className="progress-label">
+            <span>⚡ 影響力（えいきょうりょく）: {power} / {MAX_POWER}</span>
+            <span>{currentTitle ? currentTitle.emoji + ' ' + currentTitle.label : '📜 見習い貴族'}</span>
+          </div>
+          <div className="progress-bar-wrap">
+            <div className="progress-bar-fill" style={{ width: progress + '%' }} />
+          </div>
+          <div className="milestone-row">
+            {MILESTONES.map(m => (
+              <span key={m.threshold} className={'milestone' + (power >= m.threshold ? ' reached' : '')}>
+                {m.emoji} {m.label}
+              </span>
+            ))}
+          </div>
+        </div>
+
+        {/* カードエリア */}
+        <div className="card-area">
+          {phase === 'draw' && (
+            <div className="fade-in draw-center">
+              <div className="draw-icon">🃏</div>
+              <div className="draw-label">
+                <b>ターン {turn + 1}：{card.era}</b><br />
+                班で「どうする？」を話し合ってから、カードを引こう！<br />
+                <span style={{ color: '#a855f7', fontSize: 11 }}>💨 選択後に「運命の風」が吹くかも！</span>
+              </div>
+              <button className="draw-btn" onClick={() => setPhase('choosing')}>
+                カードを引く
+              </button>
+            </div>
+          )}
+
+          {phase === 'choosing' && (
+            <div className="card-appear">
+              <div className="event-card">
+                <div className="event-era">{card.era} / ターン {turn + 1}</div>
+                <div className="event-title">{card.title}</div>
+                <div className="event-body" style={{ whiteSpace: 'pre-line' }}>{card.body}</div>
+                {card.glossary && card.glossary.length > 0 && (
+                  <div className="glossary-box">
+                    <div className="glossary-title">📖 ことば解説</div>
+                    {card.glossary.map((g, i) => (
+                      <div key={i} className="glossary-item">
+                        <span className="glossary-term">▶ {g.term}</span>
+                        <span>{g.desc}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+              <div className="choices-title">💬 班で相談して、作戦を選べ！</div>
+              {card.choices.map((choice, idx) => (
+                <button key={idx} className="choice-btn" onClick={() => handleChoose(choice)}>
+                  <div className="choice-header">
+                    <span className="choice-label">{['甲（こう）', '乙（おつ）', '丙（へい）'][idx]}の策</span>
+                    <span className={'choice-risk ' + (choice.risk === 'high' ? 'risk-high' : choice.risk === 'mid' ? 'risk-mid' : 'risk-low')}>
+                      {choice.riskLabel}
+                    </span>
+                  </div>
+                  <div className="choice-text">{choice.text}</div>
+                  <div className="choice-detail">{choice.detail}</div>
+                  <div className="choice-hint">{choice.hint}</div>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {phase === 'result' && chosenResult && (
+            <div className="fade-in">
+              <div className="event-card" style={{ marginBottom: 12 }}>
+                <div className="event-era">{card.era} / ターン {turn + 1}</div>
+                <div className="event-title">{card.title}</div>
+              </div>
+              <div className={'result-card ' + chosenResult.type}>
+                <div className="result-emoji">{chosenResult.emoji}</div>
+                <div className="result-title">{chosenResult.title}</div>
+                <div className="result-body">{chosenResult.body}</div>
+                <div className="result-explain">📚 解説：{chosenResult.explain}</div>
+                <span className={'result-effect ' + (chosenResult.choicePower > 0 ? 'effect-pos' : chosenResult.choicePower < 0 ? 'effect-neg' : 'effect-neu')}>
+                  {chosenResult.choicePower > 0 ? '▲ +' : chosenResult.choicePower < 0 ? '▼ ' : '━ '}{chosenResult.choicePower} 影響力　→ 合計：{power}
+                </span>
+              </div>
+              <button className="wind-btn" onClick={handleWindReveal}>
+                💨 運命の風を受ける
+              </button>
+            </div>
+          )}
+
+          {phase === 'wind' && windEvent && (
+            <div className="fade-in">
+              <div style={{ textAlign: 'center', marginBottom: 12 }}>
+                <div style={{ fontSize: 12, color: '#7c3aed', fontWeight: 700, marginBottom: 6 }}>💨 運命の風が吹いた！</div>
+                <div style={{ fontSize: 11, color: '#9a7868' }}>自分の選択とは関係なく、歴史の「運」が動いた…</div>
+              </div>
+              <div className={'wind-card ' + windEvent.type}>
+                <div className="wind-icon">{windEvent.icon}</div>
+                <div className="wind-title">{windEvent.title}</div>
+                <div className="wind-body">{windEvent.body}</div>
+                {windEvent.note && <div className="wind-note">🔍 {windEvent.note}</div>}
+                <div style={{ marginTop: 10 }}>
+                  {windEvent.effect > 0 && <span className="wind-effect-pos">💨 ▲ +{windEvent.effect} 影響力（幸運！）</span>}
+                  {windEvent.effect < 0 && <span className="wind-effect-neg">💨 ▼ {windEvent.effect} 影響力（不運…）</span>}
+                  {windEvent.effect === 0 && <span className="wind-effect-neu">💨 影響なし（今回は運に左右されなかった）</span>}
+                  <div className="wind-total">合計影響力：{windEvent.powerAfterWind}</div>
+                </div>
+              </div>
+              <button className="next-btn" onClick={handleNext}>
+                {turn >= CARDS.length - 1 ? '🌕 最終結果を見る' : '次のカードへ →'}
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* 履歴 */}
+        {history.length > 0 && (
+          <div className="history-wrap">
+            <div className="history-ttl">📜 これまでの選択</div>
+            {[...history].reverse().map((h, i) => {
+              const wh = windHistory[history.length - 1 - i];
+              return (
+                <div key={i} className="history-row">
+                  <div className="history-t">T{h.turn}</div>
+                  <div className="history-txt">
+                    <span style={{ fontWeight: 700 }}>{h.card}</span><br />
+                    {h.choice}
+                    {wh && wh.effect !== 0 && (
+                      <span style={{ fontSize: 10, color: wh.effect > 0 ? '#15803d' : '#dc2626', marginLeft: 4 }}>
+                        💨{wh.effect > 0 ? '+' : ''}{wh.effect}
+                      </span>
+                    )}
+                  </div>
+                  <span className={'hbadge ' + (h.power > 0 ? 'hbadge-p' : h.power < 0 ? 'hbadge-n' : 'hbadge-u')}>
+                    {h.power > 0 ? '+' : ''}{h.power}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ===== エンド画面 =====
+function EndScreen({ power, history, windHistory, onReplay }) {
+  const level = getMoonLevel(power);
+  const best = history.length > 0 ? history.reduce((a, b) => a.power > b.power ? a : b) : null;
+  const windTotal = windHistory.reduce((sum, w) => sum + w.effect, 0);
+  const luckTurns = windHistory.filter(w => w.effect > 0).length;
+  const badTurns = windHistory.filter(w => w.effect < 0).length;
+
+  const MOON_STEPS = [
+    { moon: '🌑', label: '新月', threshold: 0 },
+    { moon: '🌒', label: '三日月', threshold: 7 },
+    { moon: '🌓', label: '半月', threshold: 14 },
+    { moon: '🌔', label: '十三夜', threshold: 22 },
+    { moon: '🌕', label: '満月', threshold: 30 },
+  ];
+
+  return (
+    <div className="screen end-screen">
+      <div className="end-box fade-in">
+        <div className="end-moon-display">{level.moon}</div>
+        <div className="end-moon-label">あなたの権力は…</div>
+        <div className="end-title">{level.label}</div>
+        <div className="end-subtitle">{level.rank}</div>
+
+        <div className="moon-meter">
+          {MOON_STEPS.map((s, i) => (
+            <div key={i} className={'moon-step' + (power >= s.threshold ? ' lit' : '')}>
+              <div className="moon-step-icon">{s.moon}</div>
+              <div className="moon-step-label">{s.label}</div>
+            </div>
+          ))}
+        </div>
+
+        <div className="end-score-box">
+          <div className="end-score-num">{power}</div>
+          <div className="end-score-sub">/ {MAX_POWER} 影響力</div>
+
+          {/* 運命の風の統計 */}
+          <div className="wind-stat">
+            💨 運命の風の結果：<b style={{ color: windTotal > 0 ? '#f8d878' : windTotal < 0 ? '#fca5a5' : '#a88858' }}>
+              {windTotal > 0 ? '+' : ''}{windTotal}
+            </b>（幸運 {luckTurns}回 / 不運 {badTurns}回）<br />
+            👤 自分の選択による影響力：<b style={{ color: '#f8d878' }}>{power - windTotal}</b>
+          </div>
+
+          <div className={'end-rank-badge ' + level.rankClass}>🏛 {level.rank}</div>
+          <div className="end-catchcopy">{level.catchcopy}</div>
+          <div className="end-comment">{level.comment}</div>
+          {best && (
+            <div style={{ fontSize: 11, color: '#a88858', borderTop: '1px solid rgba(248,216,120,0.15)', paddingTop: 10, marginTop: 4, lineHeight: 1.9 }}>
+              🌟 最大の一手：T{best.turn}「{best.card}」<br />
+              <span style={{ color: '#f8d878', fontWeight: 700 }}>+{best.power} 影響力</span>
+            </div>
+          )}
+        </div>
+
+        <div className="end-poem">
+          「この世をば 我が世とぞ思ふ<br />
+          望月の 欠けたる事も<br />
+          なしと思へば」<br />
+          <span style={{ fontSize: 11 }}>― 藤原道長（1018年）</span>
+        </div>
+
+        <div className="review-box">
+          <div className="review-ttl">💬 班で振り返ろう</div>
+          <div className="review-q">① 「運命の風」で何回幸運・不運が来た？スコアのうち「運」と「実力」どちらが大きかったか計算してみよう。</div>
+          <div className="review-q">② 実際の道長も「兄の死・ライバルの失脚」という「運命の風」を受けた。もし風がなければ道長は成功できたか？</div>
+          <div className="review-q">③ 班の中で意見が割れた場面はどこ？なぜ意見が分かれたか？</div>
+          <div className="review-q">④ 「外戚になる」戦略は、なぜ道長の死後に続かなかったのか？（ヒント：ターン7を思い出そう）</div>
+        </div>
+
+        <button className="replay-btn" onClick={onReplay}>🔄 もう一度プレイ</button>
+      </div>
+    </div>
+  );
+}
+
+// ===== メイン =====
+function App() {
+  const [screen, setScreen] = useState('title');
+  const [teamName, setTeamName] = useState('');
+  const [finalPower, setFinalPower] = useState(0);
+  const [finalHistory, setFinalHistory] = useState([]);
+  const [finalWindHistory, setFinalWindHistory] = useState([]);
+
+  if (screen === 'title') return <TitleScreen onStart={(name) => { setTeamName(name); setScreen('game'); }} />;
+  if (screen === 'game') return <GameScreen teamName={teamName} onEnd={(p, h, wh) => { setFinalPower(p); setFinalHistory(h); setFinalWindHistory(wh); setScreen('end'); }} />;
+  if (screen === 'end') return <EndScreen power={finalPower} history={finalHistory} windHistory={finalWindHistory} onReplay={() => setScreen('title')} />;
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>
